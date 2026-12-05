@@ -21,7 +21,7 @@ main{max-width:1200px;margin:auto;padding:16px}h1{font-size:28px;margin:0 0 12px
 </style>
 </head>
 <body>
-<header><div class="header-inner"><p class="app-title" id="appTitle">🎨 ドットえをつくろう！</p><span class="version">Ver.8.1</span></div></header>
+<header><div class="header-inner"><p class="app-title" id="appTitle">🎨 ドットえをつくろう！</p><span class="version">Ver.8.1.1</span></div></header>
 <main>
 <p id="storageNotice" class="notice warning hidden" role="status">この端末に自動で保存できません。「つづきを保存」でデータを保存してください。</p>
 <section id="home" class="welcome">
@@ -32,7 +32,7 @@ main{max-width:1200px;margin:auto;padding:16px}h1{font-size:28px;margin:0 0 12px
     <button id="startTile" class="mode-card" type="button"><span class="mode-icon" aria-hidden="true">🧩</span><span class="mode-card-title">モザイクを つくる</span><span class="mode-card-desc">13色から、タイルの色をえらぼう。<br>ひつような枚数も、わかるよ！</span><span class="color-strip" aria-hidden="true"><i style="background:#ffffff"></i><i style="background:#303030"></i><i style="background:#e64d4d"></i><i style="background:#3478c7"></i><i style="background:#f2d34f"></i><i style="background:#9b6a43"></i></span><span class="resume-label" id="tileResume">あたらしく はじめる</span></button>
   </div>
   <p class="hint" id="modeSeparationHint">２つのデザインは、べつべつに残ります。</p>
-  <details class="teacher-settings"><summary>先生用：授業で見せるボタン</summary><label><input type="checkbox" id="showTileMode" checked>「モザイクを つくる」を表示する</label><p>自由制作だけで使う日は、チェックを外してください。この設定は、この端末に保存されます。</p></details>
+  <details class="teacher-settings"><summary>先生用：授業で見せるボタン</summary><label><input type="checkbox" id="showTileMode" checked>「モザイクを つくる」を表示する</label><p>自由制作だけで使う日は、チェックを外してください。この設定は、この端末に保存されます。</p><p>2L判用：1cm角のタイルをすき間なくならべると、11×17cm（187枚）になります。額縁の内寸は、実物で確認してください。</p></details>
 </section>
 <div id="editor" class="hidden">
   <div class="mode-top"><span id="modeBadge" class="mode-badge"></span><button type="button" id="backHome">はじめの画面へ</button></div>
@@ -50,7 +50,7 @@ main{max-width:1200px;margin:auto;padding:16px}h1{font-size:28px;margin:0 0 12px
         <div class="reference" id="reference"><div class="empty">「下絵をえらぶ」から<br>好きな絵をえらぼう！</div></div>
       </div>
       <div class="drawing-panel">
-        <div class="board-heading"><h2>自分のデザイン</h2><span id="dimensions" class="dimensions">11 × 17マス</span></div>
+        <div class="board-heading"><h2>自分のデザイン</h2><span id="dimensions" class="dimensions">2L判用　11 × 17マス</span></div>
         <div class="toolbar orientation"><span>むき：</span><button id="portrait" class="active" type="button" aria-pressed="true">たて</button><button id="landscape" type="button" aria-pressed="false">よこ</button></div>
         <div class="boardWrap" id="boardWrap"><div id="board" class="board" role="grid" aria-label="色をぬるマス。矢印キーで移動、スペースでぬれます。"></div></div>
         <p class="hint">色をえらんで、マスをタッチしよう。指でなぞってもぬれるよ。</p>
@@ -166,7 +166,7 @@ main{max-width:1200px;margin:auto;padding:16px}h1{font-size:28px;margin:0 0 12px
   }
   function draw(){
     $('boardWrap').classList.toggle('landscape',state.orientation==='landscape');
-    $('dimensions').textContent=width()+' × '+height()+'マス';
+    $('dimensions').textContent='2L判用　'+width()+' × '+height()+'マス';
     ['portrait','landscape'].forEach(function(id){var active=state.orientation===id;$(id).classList.toggle('active',active);$(id).setAttribute('aria-pressed',String(active));});
     layoutBoard();for(var i=0;i<N;i++)updateTile(i);renderCounts();store();
   }
@@ -239,7 +239,7 @@ main{max-width:1200px;margin:auto;padding:16px}h1{font-size:28px;margin:0 0 12px
   function renderCanvas(){
     var w=width(),h=height(),s=34,pad=24,head=80,values=counts(),indices=countIndices(values),columns=3,rowHeight=38,foot=32+Math.ceil(indices.length/columns)*rowHeight;
     var cv=document.createElement('canvas');cv.width=Math.max(w*s+pad*2,660);cv.height=pad+head+h*s+foot;var g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);
-    g.fillStyle='#234b47';g.font='bold 25px sans-serif';g.fillText((mode==='free'?'ドットえ':'モザイクアート')+'  '+w+'×'+h,pad,38);g.font='17px sans-serif';g.fillText(mode==='free'?'じゆうに デザイン ／ 187マス':'モザイクを つくる ／ 合計187枚',pad,65);
+    g.fillStyle='#234b47';g.font='bold 25px sans-serif';g.fillText((mode==='free'?'ドットえ':'モザイクアート')+'  '+w+'×'+h,pad,38);g.font='17px sans-serif';g.fillText(mode==='free'?'じゆうに デザイン ／ 2L判用・187マス':'モザイクを つくる ／ 2L判用・合計187枚',pad,65);
     for(var i=0;i<N;i++){var x=(cv.width-w*s)/2+(i%w)*s,y=head+Math.floor(i/w)*s;g.fillStyle='#adbcb9';g.fillRect(x,y,s,s);g.fillStyle=colors[state.cells[i]][1];g.fillRect(x+1,y+1,s-2,s-2);}
     g.font='16px sans-serif';var columnWidth=(cv.width-pad*2)/columns;
     indices.forEach(function(i,j){var x=pad+(j%columns)*columnWidth,y=head+h*s+32+Math.floor(j/columns)*rowHeight;g.fillStyle=colors[i][1];g.fillRect(x,y-16,18,18);g.strokeStyle='#8b9f9a';g.strokeRect(x,y-16,18,18);g.fillStyle='#223c3a';g.fillText(colors[i][0]+' '+values[i]+(mode==='free'?'マス':'枚'),x+25,y,columnWidth-30);});return cv;
@@ -272,4 +272,5 @@ main{max-width:1200px;margin:auto;padding:16px}h1{font-size:28px;margin:0 0 12px
 </script>
 </body>
 </html>
+
 
