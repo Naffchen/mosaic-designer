@@ -21,7 +21,7 @@ main{max-width:1200px;margin:auto;padding:16px}h1{font-size:28px;margin:0 0 12px
 </style>
 </head>
 <body>
-<header><div class="header-inner"><p class="app-title" id="appTitle">🎨 ドットえをつくろう！</p><span class="version">Ver.8.2</span></div></header>
+<header><div class="header-inner"><p class="app-title" id="appTitle">🎨 ドットえをつくろう！</p><span class="version">Ver.8.3</span></div></header>
 <main>
 <p id="storageNotice" class="notice warning hidden" role="status">この端末に自動で保存できません。「つづきを保存」でデータを保存してください。</p>
 <section id="home" class="welcome">
@@ -32,7 +32,7 @@ main{max-width:1200px;margin:auto;padding:16px}h1{font-size:28px;margin:0 0 12px
     <button id="startTile" class="mode-card" type="button"><span class="mode-icon" aria-hidden="true">🧩</span><span class="mode-card-title">モザイクを つくる</span><span class="mode-card-desc">13色から、タイルの色をえらぼう。<br>ひつような枚数も、わかるよ！</span><span class="color-strip" aria-hidden="true"><i style="background:#ffffff"></i><i style="background:#303030"></i><i style="background:#e64d4d"></i><i style="background:#3478c7"></i><i style="background:#f2d34f"></i><i style="background:#9b6a43"></i></span><span class="resume-label" id="tileResume">あたらしく はじめる</span></button>
   </div>
   <p class="hint" id="modeSeparationHint">２つのデザインは、べつべつに残ります。</p>
-  <details class="teacher-settings"><summary>先生用：授業の設定</summary><label><input type="checkbox" id="showTileMode" checked>「モザイクを つくる」を表示する</label><p>自由制作だけで使う日は、チェックを外してください。この設定は、この端末に保存されます。</p><p>作品のサイズ</p><div class="actions"><button id="size2L" type="button">2L判（10×14）</button><button id="sizeA5" type="button">A5（11×17・仮）</button></div><p>サイズごとに作品を保存します。A5の寸法は暫定です。この設定は端末ごとに保存されます。</p></details>
+  <details class="teacher-settings"><summary>先生用：授業の設定</summary><label><input type="checkbox" id="showTileMode" checked>「モザイクを つくる」を表示する</label><p>自由制作だけで使う日は、チェックを外してください。この設定は、この端末に保存されます。</p><p>作品のサイズ</p><div class="actions"><button id="size2L" type="button">2L判（10×14）</button><button id="sizeA5" type="button">A5（12×17）</button></div><p>サイズごとに作品を保存します。A5は204マス、2L判は140マスです。この設定は端末ごとに保存されます。以前のA5（11×17）の作品には白い1列（よこ向きなら1行）を追加します。</p></details>
 </section>
 <div id="editor" class="hidden">
   <div class="mode-top"><span id="modeBadge" class="mode-badge"></span><button type="button" id="backHome">はじめの画面へ</button></div>
@@ -77,7 +77,8 @@ main{max-width:1200px;margin:auto;padding:16px}h1{font-size:28px;margin:0 0 12px
 <script>
 (function(){
   'use strict';
-  var N=140, sizeKey='2L', buckets={}, NEW_KEY='mosaic-v8.2-sizes', TILE_COLORS=13, STORAGE_KEY='mosaic-v8-11x17', LEGACY_KEY='mosaic-v7-11x17';
+  var SIZES={'2L':{w:10,h:14},A5:{w:12,h:17}};
+  var N=140, sizeKey='2L', buckets={}, NEW_KEY='mosaic-v8.3-sizes', PREVIOUS_KEY='mosaic-v8.2-sizes', TILE_COLORS=13, STORAGE_KEY='mosaic-v8-11x17', LEGACY_KEY='mosaic-v7-11x17';
   // The first 13 entries keep the exact indices and color values from Ver.7.
   var colors=[
     ['しろ','#ffffff','白'],['くろ','#303030','黒'],['あか','#e64d4d','赤'],['あお','#3478c7','青'],['きいろ','#f2d34f','黄'],
@@ -89,14 +90,22 @@ main{max-width:1200px;margin:auto;padding:16px}h1{font-size:28px;margin:0 0 12px
   var freeOrder=[2,13,5,14,4,15,21,8,7,20,3,19,9,18,6,16,10,17,11,22,23,0,12,1];
   var tileOrder=[2,5,4,10,6,3,9,7,8,11,0,12,1];
   var $=function(id){return document.getElementById(id);};
-  function fresh(mode){return {mode:mode,cells:Array(N).fill(0),orientation:'portrait',selected:2,refData:'',refName:'',refHidden:false,history:[],future:[]};}
-  var states={free:fresh('free'),tile:fresh('tile')},mode='free',state=states.free,showTileMode=true,editorOpen=false;
+  function total(k){return SIZES[k].w*SIZES[k].h;}
+  function fresh(mode,n){return {mode:mode,cells:Array(n===undefined?N:n).fill(0),orientation:'portrait',selected:2,refData:'',refName:'',refHidden:false,history:[],future:[]};}
+  function freshBucket(k){return {free:fresh('free',total(k)),tile:fresh('tile',total(k))};}
+  var states=freshBucket('2L'),mode='free',state=states.free,showTileMode=true,editorOpen=false;
   var board=$('board'),tiles=[],painting=false,strokeSaved=false,lastIndex=-1,focusIndex=0,toastTimer;
-  function width(){return state.orientation==='landscape'?(N===140?14:17):(N===140?10:11);}
-  function height(){return N/width();}
-  function sizeLabel(){return N===140?'2L判用':'A5用';}
+  function width(){return state.orientation==='landscape'?SIZES[sizeKey].h:SIZES[sizeKey].w;}
+  function height(){return state.orientation==='landscape'?SIZES[sizeKey].w:SIZES[sizeKey].h;}
+  function sizeLabel(){return sizeKey==='2L'?'2L判用':'A5用';}
   function serial(s){return {version:8,gridSize:s.cells.length===140?'2L':'A5',mode:s.mode,cells:s.cells.slice(),orientation:s.orientation,selected:s.selected,refData:s.refData,refName:s.refName,refHidden:s.refHidden};}
   function validReference(value){return typeof value==='string'&&value.length<4000000&&/^data:image\/(?:png|jpeg|jpg|gif|webp|svg\+xml);/i.test(value)?value:'';}
+  function migrate187(cells,orientation){
+    // Keep the original pixels and add white on the right (portrait) or bottom (landscape).
+    var landscape=orientation==='landscape',oldW=landscape?17:11,oldH=landscape?11:17,newW=landscape?17:12,out=Array(total('A5')).fill(0);
+    for(var y=0;y<oldH;y++)for(var x=0;x<oldW;x++)out[y*newW+x]=cells[y*oldW+x];
+    return out;
+  }
   function parseDesign(obj,expectedMode){
     if(!obj||typeof obj!=='object')throw Error('invalid');
     if(obj.version!==undefined&&obj.version!==7&&obj.version!==8)throw Error('version');
@@ -104,8 +113,8 @@ main{max-width:1200px;margin:auto;padding:16px}h1{font-size:28px;margin:0 0 12px
     if(nextMode!=='free'&&nextMode!=='tile')throw Error('mode');
     if(expectedMode&&nextMode!==expectedMode)throw Error('mode');
     var max=nextMode==='tile'?TILE_COLORS:colors.length;
-    if(!Array.isArray(obj.cells)||(obj.cells.length!==140&&obj.cells.length!==187)||!obj.cells.every(function(n){return Number.isInteger(n)&&n>=0&&n<max;}))throw Error('cells');
-    var s=fresh(nextMode);s.cells=obj.cells.slice();s.orientation=obj.orientation==='landscape'?'landscape':'portrait';
+    if(!Array.isArray(obj.cells)||(obj.cells.length!==140&&obj.cells.length!==187&&obj.cells.length!==204)||!obj.cells.every(function(n){return Number.isInteger(n)&&n>=0&&n<max;}))throw Error('cells');
+    var s=fresh(nextMode);s.orientation=obj.orientation==='landscape'?'landscape':'portrait';s.cells=obj.cells.length===187?migrate187(obj.cells,s.orientation):obj.cells.slice();
     s.selected=Number.isInteger(obj.selected)&&obj.selected>=0&&obj.selected<max?obj.selected:2;
     s.refData=validReference(obj.refData);s.refName=typeof obj.refName==='string'?obj.refName.slice(0,200):'';s.refHidden=!!obj.refHidden;
     return s;
@@ -114,19 +123,24 @@ main{max-width:1200px;margin:auto;padding:16px}h1{font-size:28px;margin:0 0 12px
     try{buckets[sizeKey]=states;var savedBuckets={};Object.keys(buckets).forEach(function(k){savedBuckets[k]={free:serial(buckets[k].free),tile:serial(buckets[k].tile)};});localStorage.setItem(NEW_KEY,JSON.stringify({sizeKey:sizeKey,showTileMode:showTileMode,buckets:savedBuckets}));$('storageNotice').classList.add('hidden');}
     catch(e){$('storageNotice').classList.remove('hidden');}
   }
+  function readStorage(key){try{return JSON.parse(localStorage.getItem(key)||'null');}catch(e){return null;}}
   function restore(){
-    try{
-      var modern=JSON.parse(localStorage.getItem(NEW_KEY)||'null');if(modern&&modern.buckets){['2L','A5'].forEach(function(k){var n=k==='2L'?140:187;N=n;buckets[k]={free:fresh('free'),tile:fresh('tile')};['free','tile'].forEach(function(m){try{var d=parseDesign(modern.buckets[k][m],m);if(d.cells.length===n)buckets[k][m]=d;}catch(e){}});});sizeKey=modern.sizeKey==='A5'?'A5':'2L';N=sizeKey==='2L'?140:187;states=buckets[sizeKey];state=states[mode];showTileMode=modern.showTileMode!==false;return;}
-      buckets['2L']=states;N=187;states={free:fresh('free'),tile:fresh('tile')};var saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null'),hasTile=false;
+    buckets={'2L':freshBucket('2L'),A5:freshBucket('A5')};
+    var modern=readStorage(NEW_KEY),previous=readStorage(PREVIOUS_KEY),source=modern&&modern.buckets?modern:previous&&previous.buckets?previous:null;
+    if(source){
+      ['2L','A5'].forEach(function(k){['free','tile'].forEach(function(m){try{var d=parseDesign(source.buckets[k][m],m);if(d.cells.length===total(k))buckets[k][m]=d;}catch(e){}});});
+      sizeKey=source.sizeKey==='A5'?'A5':'2L';showTileMode=source.showTileMode!==false;
+    }else{
+      var saved=readStorage(STORAGE_KEY),hasTile=false;
       if(saved&&saved.version===8&&saved.states){
-        ['free','tile'].forEach(function(key){try{states[key]=parseDesign(saved.states[key],key);if(key==='tile')hasTile=true;}catch(e){}});
+        ['free','tile'].forEach(function(m){try{var d=parseDesign(saved.states[m],m),k=d.cells.length===140?'2L':'A5';buckets[k][m]=d;if(m==='tile')hasTile=true;}catch(e){}});
         showTileMode=saved.showTileMode!==false;
       }
-      if(!hasTile){var old=JSON.parse(localStorage.getItem(LEGACY_KEY)||'null');if(old)states.tile=parseDesign(old,'tile');}
-    }catch(e){}
-    if(N===187){buckets.A5=states;N=140;states=buckets['2L'];}buckets['2L']=states;state=states[mode];
+      if(!hasTile){try{var old=readStorage(LEGACY_KEY);if(old){var d=parseDesign(old,'tile');buckets[d.cells.length===140?'2L':'A5'].tile=d;}}catch(e){}}
+    }
+    N=total(sizeKey);states=buckets[sizeKey];state=states[mode];
   }
-  function switchSize(k){if(k===sizeKey)return;stop();buckets[sizeKey]=states;sizeKey=k;N=k==='2L'?140:187;states=buckets[k]||(buckets[k]={free:fresh('free'),tile:fresh('tile')});state=states[mode];refreshHome();store();}
+  function switchSize(k){if(k===sizeKey)return;stop();buckets[sizeKey]=states;sizeKey=k;N=total(k);states=buckets[k]||(buckets[k]=freshBucket(k));state=states[mode];refreshHome();store();}
   function notify(message){clearTimeout(toastTimer);$('toast').textContent=message;$('toast').classList.remove('hidden');toastTimer=setTimeout(function(){$('toast').classList.add('hidden');},2800);}
   function hasWork(s){return s.cells.some(function(n){return n!==0;})||!!s.refData;}
   function refreshHome(){
@@ -267,11 +281,11 @@ main{max-width:1200px;margin:auto;padding:16px}h1{font-size:28px;margin:0 0 12px
     var file=e.target.files[0];e.target.value='';if(!file)return;if(file.size>4500000){alert('データが大きすぎて読み込めませんでした。');return;}
     var r=new FileReader();r.onerror=function(){alert('データを読み込めませんでした。');};
     r.onload=function(){try{
-      var loaded=parseDesign(JSON.parse(r.result)),k=loaded.cells.length===140?'2L':'A5',targetBucket=k===sizeKey?states:buckets[k],target=targetBucket&&targetBucket[loaded.mode],label=loaded.mode==='free'?'じゆうに デザイン':'モザイクを つくる';
+      var raw=JSON.parse(r.result),loaded=parseDesign(raw),k=loaded.cells.length===140?'2L':'A5',targetBucket=k===sizeKey?states:buckets[k],target=targetBucket&&targetBucket[loaded.mode],label=loaded.mode==='free'?'じゆうに デザイン':'モザイクを つくる';
       if(target&&hasWork(target)&&!confirm('「'+label+'」の今のデザインを、読み込むデータに置きかえますか？「もどす」で元に戻せます。'))return;
       if(k!==sizeKey){if(!confirm('保存された作品のサイズに切り替えますか？'))return;switchSize(k);}target=states[loaded.mode];loaded.history=target.history.slice();loaded.history.push(serial(target));if(loaded.history.length>40)loaded.history.shift();states[loaded.mode]=loaded;
-      if(loaded.mode==='tile')showTileMode=true;enterMode(loaded.mode);notify('データを読み込みました');
-    }catch(err){alert('このデータは読み込めませんでした。10×14または11×17マスの、このアプリの編集データをえらんでください。');}};r.readAsText(file);
+      if(loaded.mode==='tile')showTileMode=true;enterMode(loaded.mode);notify(raw.cells.length===187?'白い17マスを追加して読み込みました':'データを読み込みました');
+    }catch(err){alert('このデータは読み込めませんでした。10×14、11×17または12×17マスの、このアプリの編集データをえらんでください。');}};r.readAsText(file);
   };
   restore();rebuildTiles();refreshHome();palette();renderReference();updateUndo();
 })();
